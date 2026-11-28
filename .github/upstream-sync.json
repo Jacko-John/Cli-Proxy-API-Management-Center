@@ -1,5 +1,5 @@
 {
-  "upstreamTag": "v1.28.3",
-  "upstreamCommit": "e5eb4fe63ad8a2a20d13022e13e6dc4d386ac07b",
+  "upstreamTag": "v1.29.2",
+  "upstreamCommit": "3866a16878b04c19627ef0db06a33f5cd79878cf",
   "strategy": "upstream-snapshot"
 }
