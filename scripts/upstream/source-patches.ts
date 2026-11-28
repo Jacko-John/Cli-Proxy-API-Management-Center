@@ -70,6 +70,72 @@ const routes: Patch = (patch) => {
   );
 };
 
+/** Collect named calls inside one expression without depending on the surrounding statement. */
+function callExpressions(node: ts.Node, name: string): ts.CallExpression[] {
+  const calls: ts.CallExpression[] = [];
+  const visit = (current: ts.Node) => {
+    if (
+      ts.isCallExpression(current) &&
+      ts.isIdentifier(current.expression) &&
+      current.expression.text === name
+    )
+      calls.push(current);
+    ts.forEachChild(current, visit);
+  };
+  visit(node);
+  return calls;
+}
+
+/** Derive the usage-plugin flag from whatever upstream stores beside the collected resources. */
+function pluginAvailability(path: string, argument: ts.Expression): string {
+  if (argument.kind === ts.SyntaxKind.NullKeyword) return 'false';
+  if (ts.isArrayLiteralExpression(argument) && argument.elements.length === 0) return 'false';
+  const sources = callExpressions(argument, 'collectPluginResourceEntries');
+  if (sources.length !== 1 || sources[0].arguments.length !== 1) {
+    throw new Error(`${path}: cannot derive availability from plugin resource setter`);
+  }
+  return `isUsagePluginAvailable(${sources[0].arguments[0].getText()})`;
+}
+
+/**
+ * Follow the collected plugin resources back to the upstream state setter that stores them.
+ * v1.29 replaced the resource state with one object holding resources and logos; resolving the
+ * setter instead of naming it keeps both shapes on a single integration contract.
+ */
+function pluginResourceSetter(patch: SourcePatch): {
+  setter: string;
+  declaration: ts.VariableDeclaration;
+} {
+  const source = patch.one(
+    callExpressions(patch.tree, 'collectPluginResourceEntries'),
+    'plugin resource collection'
+  );
+  const owner = source.parent;
+  let call: ts.CallExpression | undefined;
+  if (ts.isPropertyAssignment(owner)) {
+    const value = owner.parent;
+    if (ts.isObjectLiteralExpression(value) && ts.isCallExpression(value.parent)) call = value.parent;
+  } else if (ts.isCallExpression(owner)) {
+    call = owner;
+  }
+  if (!call || !ts.isIdentifier(call.expression) || call.arguments.length !== 1) {
+    throw new Error(`${patch.path}: plugin resource setter contract changed`);
+  }
+  const setter = call.expression.text;
+  const declaration = patch.nodes(ts.isVariableDeclaration).find(
+    (node) =>
+      ts.isArrayBindingPattern(node.name) &&
+      node.name.elements.some(
+        (element) =>
+          ts.isBindingElement(element) &&
+          ts.isIdentifier(element.name) &&
+          element.name.text === setter
+      )
+  );
+  if (!declaration) throw new Error(`${patch.path}: plugin resource state is not a useState pair`);
+  return { setter, declaration };
+}
+
 /** Retain the upstream loader/UI; expose plugin state and decorate its final navigation groups. */
 const sidebar: Patch = (patch) => {
   patch.import(['extendForkSidebar', 'isUsagePluginAvailable'], '@/fork/sidebar');
@@ -80,36 +146,23 @@ const sidebar: Patch = (patch) => {
   if (!groupType.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
     patch.edit(groupType.getStart(), groupType.getStart(), 'export ');
   }
-  const resources = patch.variable('pluginResources');
+  const resources = pluginResourceSetter(patch);
   patch.edit(
-    resources.parent.parent.getEnd(),
-    resources.parent.parent.getEnd(),
+    resources.declaration.parent.parent.getEnd(),
+    resources.declaration.parent.parent.getEnd(),
     '\nconst [safetyPluginAvailable, setSafetyPluginAvailable] = useState(false);'
   );
   const setters = patch
     .nodes(ts.isCallExpression)
     .filter(
-      (node) => ts.isIdentifier(node.expression) && node.expression.text === 'setPluginResources'
+      (node) => ts.isIdentifier(node.expression) && node.expression.text === resources.setter
     );
   if (setters.length === 0) throw new Error(`${patch.path}: plugin resource loader is missing`);
   for (const call of setters) {
     if (!ts.isExpressionStatement(call.parent) || call.arguments.length !== 1) {
       throw new Error(`${patch.path}: plugin resource setter contract changed`);
     }
-    const argument = call.arguments[0];
-    let availability: string;
-    if (ts.isArrayLiteralExpression(argument) && argument.elements.length === 0) {
-      availability = 'false';
-    } else if (
-      ts.isCallExpression(argument) &&
-      ts.isIdentifier(argument.expression) &&
-      argument.expression.text === 'collectPluginResourceEntries' &&
-      argument.arguments.length === 1
-    ) {
-      availability = `isUsagePluginAvailable(${argument.arguments[0].getText()})`;
-    } else {
-      throw new Error(`${patch.path}: cannot derive availability from plugin resource setter`);
-    }
+    const availability = pluginAvailability(patch.path, call.arguments[0]);
     const statement = call.parent;
     const availabilityStatement = `setSafetyPluginAvailable(${availability});`;
     // Keep the same control flow when upstream uses an if/else or loop without braces.
