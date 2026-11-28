@@ -10,7 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/Table';
+} from './Table';
 import {
   IconAlertTriangle,
   IconCheckCircle2,
