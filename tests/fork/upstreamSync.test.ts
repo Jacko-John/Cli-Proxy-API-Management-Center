@@ -258,6 +258,47 @@ describe('plugin source synchronization', () => {
     }
   });
 
+  test('follows plugin resources stored beside provider logos', async () => {
+    const original = `import { useState } from 'react';
+      interface SidebarNavGroup { id: string; items: unknown[]; }
+      export function MainLayout() {
+        const [pluginData, setPluginData] = useState<{
+          apiBase: string;
+          resources: unknown[];
+          logos: ReadonlyMap<string, string>;
+        } | null>(null);
+        const pluginResources = pluginData?.resources ?? [];
+        const loadPluginResources = async () => {
+          if (!connected) { setPluginData(null); return; }
+          try {
+            const plugins = await pluginsApi.list();
+            setPluginData({
+              apiBase,
+              resources: collectPluginResourceEntries(plugins.plugins),
+              logos: collectPluginProviderLogos(plugins.plugins, apiBase),
+            });
+          } catch { if (current) setPluginData(null); }
+        };
+        const navGroups: SidebarNavGroup[] = [
+          { id: 'observe', items: [{ path: '/quota' }] },
+          { id: 'control', items: [{ path: '/config' }] },
+        ];
+        return navGroups;
+      }`;
+    const patched = await patchUpstreamSource('src/components/layout/MainLayout.tsx', original);
+    expect(patched).toContain(
+      'const [safetyPluginAvailable, setSafetyPluginAvailable] = useState(false);'
+    );
+    expect(patched).toContain(
+      'setSafetyPluginAvailable(isUsagePluginAvailable(plugins.plugins));'
+    );
+    expect(patched.match(/setSafetyPluginAvailable\(false\);/g)).toHaveLength(2);
+    expect(patched).toContain(
+      'const navGroups = extendForkSidebar(upstreamNavGroups, safetyPluginAvailable);'
+    );
+    expect(patched).not.toContain('setPluginResources');
+  });
+
   test('preserves plugins while adopting exact upstream changes, renames and deletions', async () => {
     const repository = await fixture();
     upstreamRelease(repository, 'release-1', () => {
