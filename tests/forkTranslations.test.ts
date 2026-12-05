@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { createInstance } from 'i18next';
 import i18n from '../src/i18n/index';
 import { forkTranslations, registerForkTranslations } from '../src/i18n/forkTranslations';
+import { pricingTranslations } from '../src/i18n/pricingTranslations';
+import { LANGUAGE_ORDER } from '@/utils/constants';
 
 describe('fork translation registration', () => {
   for (const [language, translations] of Object.entries(forkTranslations)) {
@@ -79,6 +81,18 @@ describe('fork translation registration', () => {
     );
     expect(instance.getResourceBundle('vi', 'translation')).toEqual({
       nav: { dashboard: 'Bảng điều khiển' },
+      usage_stats: pricingTranslations.vi,
     });
+  });
+
+  test('pricing controls have matching, nonempty messages in every registered language', () => {
+    expect(Object.keys(pricingTranslations).sort()).toEqual([...LANGUAGE_ORDER].sort());
+    for (const [language, translations] of Object.entries(pricingTranslations)) {
+      expect(Object.keys(translations).sort()).toEqual(Object.keys(pricingTranslations.en).sort());
+      for (const [key, value] of Object.entries(translations)) {
+        expect(value.trim()).not.toBe('');
+        expect(i18n.t(`usage_stats.${key}`, { lng: language })).toBe(value);
+      }
+    }
   });
 });

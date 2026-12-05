@@ -23,11 +23,13 @@ export interface PriceSettingsCardProps {
   modelNames: string[];
   modelPrices: Record<string, ModelPrice>;
   tierMultipliers: TierMultiplierRule[];
+  ready: boolean;
   saving: boolean;
   onPricingChange: (
     prices: Record<string, ModelPrice>,
     tierMultipliers: TierMultiplierRule[]
   ) => Promise<void>;
+  onModelContextTiersChange: (model: string, enabled: boolean) => Promise<void>;
 }
 
 type SyncStatusType = 'info' | 'success' | 'error';
@@ -84,8 +86,10 @@ export function PriceSettingsCard({
   modelNames,
   modelPrices,
   tierMultipliers,
+  ready,
   saving,
   onPricingChange,
+  onModelContextTiersChange,
 }: PriceSettingsCardProps) {
   const { t } = useTranslation();
 
@@ -116,7 +120,7 @@ export function PriceSettingsCard({
   // Tier multiplier modal state
   const [tierOpen, setTierOpen] = useState(false);
   const [tierRows, setTierRows] = useState<TierMultiplierDraft[]>([]);
-  const pricingPending = saving || syncPending;
+  const pricingPending = !ready || saving || syncPending;
 
   const handleSavePrice = async () => {
     if (!selectedModel || pricingPending) return;
@@ -269,6 +273,16 @@ export function PriceSettingsCard({
     }
   }, [modelPrices, onPricingChange, pricingPending, tierRows]);
 
+  /** 每个模型独立保存阶梯开关；失败时保持该模型已确认的状态。 */
+  const handleToggleContextTiers = async (model: string, enabled: boolean) => {
+    if (pricingPending || typeof modelPrices[model]?.contextTiersEnabled !== 'boolean') return;
+    try {
+      await onModelContextTiersChange(model, enabled);
+    } catch {
+      // 页面统一显示保存错误。
+    }
+  };
+
   // ---- Sync modal handlers ----
 
   const handleOpenSync = useCallback(() => {
@@ -381,12 +395,14 @@ export function PriceSettingsCard({
   return (
     <Card title={t('usage_stats.model_price_settings')} extra={headerActions}>
       <div className={styles.pricingSection}>
+        {!ready && <div className={styles.hint}>{t('usage_stats.pricing_not_loaded')}</div>}
         {/* Price Form */}
         <div className={styles.priceForm}>
           <div className={styles.formRow}>
             <div className={styles.formField}>
               <label>{t('usage_stats.model_name')}</label>
               <Select
+                disabled={pricingPending}
                 value={selectedModel}
                 options={options}
                 onChange={handleModelSelect}
@@ -398,6 +414,7 @@ export function PriceSettingsCard({
               <Input
                 type="number"
                 value={inputPrice}
+                disabled={pricingPending}
                 onChange={(e) => setInputPrice(e.target.value)}
                 placeholder="0.00"
                 step="0.0001"
@@ -408,6 +425,7 @@ export function PriceSettingsCard({
               <Input
                 type="number"
                 value={outputPrice}
+                disabled={pricingPending}
                 onChange={(e) => setOutputPrice(e.target.value)}
                 placeholder="0.00"
                 step="0.0001"
@@ -418,6 +436,7 @@ export function PriceSettingsCard({
               <Input
                 type="number"
                 value={cacheCreatePrice}
+                disabled={pricingPending}
                 onChange={(e) => setCacheCreatePrice(e.target.value)}
                 placeholder="0.00"
                 step="0.0001"
@@ -428,6 +447,7 @@ export function PriceSettingsCard({
               <Input
                 type="number"
                 value={cacheReadPrice}
+                disabled={pricingPending}
                 onChange={(e) => setCacheReadPrice(e.target.value)}
                 placeholder="0.00"
                 step="0.0001"
@@ -472,6 +492,29 @@ export function PriceSettingsCard({
                           {t('usage_stats.model_price_context_tier_badge', {
                             count: price.contextTiers.length,
                           })}
+                        </span>
+                      )}
+                    </div>
+                    <div className={styles.tierPolicyRow}>
+                      {typeof price.contextTiersEnabled === 'boolean' ? (
+                        <label
+                          className={styles.tierPolicyToggle}
+                          title={t('usage_stats.context_tiers_hint')}
+                        >
+                          <input
+                            type="checkbox"
+                            aria-label={t('usage_stats.context_tiers_model_label', { model })}
+                            checked={price.contextTiersEnabled}
+                            disabled={pricingPending}
+                            onChange={(event) =>
+                              void handleToggleContextTiers(model, event.currentTarget.checked)
+                            }
+                          />
+                          <span>{t('usage_stats.context_tiers_enabled')}</span>
+                        </label>
+                      ) : (
+                        <span className={styles.tierPolicyHint}>
+                          {t('usage_stats.context_tiers_unsupported')}
                         </span>
                       )}
                     </div>

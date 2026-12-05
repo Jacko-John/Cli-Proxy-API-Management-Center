@@ -83,6 +83,8 @@ export interface ModelPrice {
   cacheRead: number;
   /** 上下文阶梯价格（升序，可选） */
   contextTiers?: ContextTierPrice[];
+  /** 仅控制此模型；缺失表示旧插件尚未提供该开关。 */
+  contextTiersEnabled?: boolean;
 }
 
 export interface UsageDetail {
@@ -1272,7 +1274,7 @@ export function resolvePriceForContext(
   };
 
   const tiers = Array.isArray(price.contextTiers) ? price.contextTiers : [];
-  if (!tiers.length || !Number.isFinite(contextTokens)) {
+  if (price.contextTiersEnabled === false || !tiers.length || !Number.isFinite(contextTokens)) {
     return base;
   }
 
@@ -1504,6 +1506,9 @@ const parseStoredModelPrices = (
       cacheCreate: toNonNegativePrice(price.cacheCreate),
       cacheRead: toNonNegativePrice(price.cacheRead),
       ...(tiers.length ? { contextTiers: tiers } : {}),
+      ...(typeof price.contextTiersEnabled === 'boolean'
+        ? { contextTiersEnabled: price.contextTiersEnabled }
+        : {}),
     };
   });
   return normalized;

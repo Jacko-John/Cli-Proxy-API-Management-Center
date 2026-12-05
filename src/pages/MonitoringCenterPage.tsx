@@ -90,8 +90,10 @@ export function MonitoringCenterPage() {
     lastRefreshedAt,
     modelPrices,
     tierMultipliers,
+    pricingReady,
     pricingSaving,
     updatePricing,
+    updateModelContextTiers,
     loadUsage,
   } = useUsageData({ timeRange, includePricing: true });
   const eventsUsage = useUsageStatsStore((state) => state.eventsUsage);
@@ -289,8 +291,10 @@ export function MonitoringCenterPage() {
           modelNames={modelNames}
           modelPrices={modelPrices}
           tierMultipliers={tierMultipliers}
+          ready={pricingReady}
           saving={pricingSaving}
           onPricingChange={updatePricing}
+          onModelContextTiersChange={updateModelContextTiers}
         />
       </div>
 

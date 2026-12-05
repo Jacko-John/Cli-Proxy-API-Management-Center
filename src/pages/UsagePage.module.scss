@@ -626,6 +626,36 @@
   min-height: 0;
 }
 
+.tierPolicyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 6px;
+}
+
+.tierPolicyToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+
+  input {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+}
+
+.tierPolicyHint {
+  font-size: 10px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
 .priceForm {
   padding: 10px;
   background-color: var(--bg-secondary);

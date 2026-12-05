@@ -14,6 +14,7 @@ import {
   type UsageTimeRange,
 } from '@/utils/usage';
 import type { TierMultiplierRule } from '@/utils/tierMultiplier';
+import i18n from '@/i18n';
 import type {
   SafetyDisableResult,
   SafetyEnableResult,
@@ -89,10 +90,33 @@ export const usageApi = {
       timeout: USAGE_TIMEOUT_MS,
     }),
 
-  updatePricing: (pricing: UsagePricing) =>
-    usagePluginClient.put<UsagePricing>(PRICING_ENDPOINT, pricing, {
-      timeout: PRICING_UPDATE_TIMEOUT_MS,
-    }),
+  updatePricing: ({ prices, tier_multipliers }: UsagePricing) => {
+    // Ordinary price saves retain each model's latest switch on the backend.
+    const priceUpdates = Object.fromEntries(
+      Object.entries(prices).map(([model, value]) => {
+        const price = { ...value };
+        delete price.contextTiersEnabled;
+        return [model, price];
+      })
+    );
+    return usagePluginClient.put<UsagePricing>(
+      PRICING_ENDPOINT,
+      { prices: priceUpdates, tier_multipliers },
+      { timeout: PRICING_UPDATE_TIMEOUT_MS }
+    );
+  },
+
+  async setModelContextTiers(model: string, enabled: boolean): Promise<UsagePricing> {
+    const updated = await usagePluginClient.patch<UsagePricing>(
+      PRICING_ENDPOINT,
+      { model, context_tiers_enabled: enabled },
+      { timeout: PRICING_UPDATE_TIMEOUT_MS }
+    );
+    if (updated.prices[model]?.contextTiersEnabled !== enabled) {
+      throw new Error(i18n.t('usage_stats.context_tiers_save_unconfirmed'));
+    }
+    return updated;
+  },
 
   /**
    * 删除指定 usage 记录

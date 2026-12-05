@@ -1,6 +1,7 @@
 /** Add plugin translation keys while preserving upstream text and resource shapes. */
 import type { i18n } from 'i18next';
 import { notificationTranslations } from './notificationTranslations';
+import { pricingTranslations } from './pricingTranslations';
 
 type TranslationRecord = Readonly<Record<string, unknown>>;
 
@@ -1448,7 +1449,16 @@ function mergeTranslations(
 
 /** Register the plugin's language overlays without changing the upstream language list or fallback. */
 export function registerForkTranslations(instance: i18n): void {
-  Object.entries(forkTranslations).forEach(([language, translations]) => {
+  const overlays: [string, TranslationRecord][] = [
+    ...Object.entries(forkTranslations),
+    ...Object.entries(pricingTranslations).map(
+      ([language, translations]): [string, TranslationRecord] => [
+        language,
+        { usage_stats: translations },
+      ]
+    ),
+  ];
+  overlays.forEach(([language, translations]) => {
     instance.addResourceBundle(
       language,
       'translation',
