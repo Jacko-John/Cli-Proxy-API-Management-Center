@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { Navigate, useRoutes, type Location } from 'react-router-dom';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { ProvidersWorkbenchPage } from '@/features/providers/ProvidersWorkbenchPage';
@@ -52,7 +53,8 @@ const createUpstreamMainRoutes = (supportsPlugin: boolean) => [
 const createMainRoutes = (supportsPlugin: boolean) =>
   extendForkRoutes(createUpstreamMainRoutes(supportsPlugin), supportsPlugin);
 
-export function MainRoutes({ location }: { location?: Location }) {
+export const MainRoutes = memo(function MainRoutes({ location }: { location?: Location }) {
   const supportsPlugin = useAuthStore((state) => state.supportsPlugin);
-  return useRoutes(createMainRoutes(supportsPlugin), location);
-}
+  const routes = useMemo(() => createMainRoutes(supportsPlugin), [supportsPlugin]);
+  return useRoutes(routes, location);
+});
