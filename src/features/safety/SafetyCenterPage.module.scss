@@ -306,3 +306,126 @@
   justify-content: center;
   padding-top: $spacing-sm;
 }
+
+.quotaUnsupported {
+  padding: $spacing-md;
+  border: 1px solid var(--border-color);
+  border-radius: $radius-md;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.quotaDefaultsBar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+  padding: $spacing-md;
+  border: 1px solid var(--border-color);
+  border-radius: $radius-md;
+  background: var(--bg-secondary);
+}
+
+.quotaDefaultsToggle {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+}
+
+.quotaDefaultsInputs {
+  display: grid;
+  flex: 1 1 420px;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: $spacing-md;
+
+  :global(.form-group) {
+    margin-bottom: 0;
+  }
+
+  @include mobile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.quotaDefaultsActions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.quotaTable {
+  white-space: nowrap;
+
+  .actionButtons {
+    flex-wrap: nowrap;
+    width: max-content;
+  }
+}
+
+.quotaKeyCode {
+  display: block;
+  max-width: 340px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: $font-mono;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quotaCellValue,
+.quotaExceededValue {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.quotaExceededValue {
+  color: var(--danger-color);
+  font-weight: 700;
+}
+
+.quotaModalForm {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.quotaModalKey {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  span {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  code {
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: $radius-sm;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-family: $font-mono;
+    font-size: 12px;
+    word-break: break-all;
+  }
+}
+
+.quotaModalLimits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $spacing-sm;
+
+  :global(.form-group) {
+    margin-bottom: 0;
+  }
+
+  @include mobile {
+    grid-template-columns: 1fr;
+  }
+}

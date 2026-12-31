@@ -1,6 +1,7 @@
 /** Add plugin translation keys while preserving upstream text and resource shapes. */
 import type { i18n } from 'i18next';
 import { notificationTranslations } from './notificationTranslations';
+import { quotaTranslations } from '@/features/safety/quotaTranslations';
 import { pricingTranslations } from './pricingTranslations';
 
 type TranslationRecord = Readonly<Record<string, unknown>>;
@@ -1451,6 +1452,12 @@ function mergeTranslations(
 export function registerForkTranslations(instance: i18n): void {
   const overlays: [string, TranslationRecord][] = [
     ...Object.entries(forkTranslations),
+    ...Object.entries(quotaTranslations).map(
+      ([language, translations]): [string, TranslationRecord] => [
+        language,
+        { safety_center: translations },
+      ]
+    ),
     ...Object.entries(pricingTranslations).map(
       ([language, translations]): [string, TranslationRecord] => [
         language,

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { createInstance } from 'i18next';
 import i18n from '../src/i18n/index';
 import { forkTranslations, registerForkTranslations } from '../src/i18n/forkTranslations';
+import { quotaTranslations } from '../src/features/safety/quotaTranslations';
 import { pricingTranslations } from '../src/i18n/pricingTranslations';
 import { LANGUAGE_ORDER } from '@/utils/constants';
 
@@ -82,7 +83,20 @@ describe('fork translation registration', () => {
     expect(instance.getResourceBundle('vi', 'translation')).toEqual({
       nav: { dashboard: 'Bảng điều khiển' },
       usage_stats: pricingTranslations.vi,
+      safety_center: quotaTranslations.vi,
     });
+  });
+
+  test('quota controls have translated labels and window placeholders in every language', () => {
+    expect(Object.keys(quotaTranslations).sort()).toEqual([...LANGUAGE_ORDER].sort());
+    for (const [lng, values] of Object.entries(quotaTranslations)) {
+      const keys = Object.keys(values).filter((key) => key.startsWith('quota_'));
+      expect(keys.sort()).toEqual(Object.keys(quotaTranslations.en).sort());
+      for (const key of keys) {
+        expect(i18n.getResource(lng, 'translation', 'safety_center.' + key)?.trim()).toBeTruthy();
+      }
+      expect(i18n.t('safety_center.quota_exceeded', { lng, window: '7d' })).toContain('7d');
+    }
   });
 
   test('pricing controls have matching, nonempty messages in every registered language', () => {

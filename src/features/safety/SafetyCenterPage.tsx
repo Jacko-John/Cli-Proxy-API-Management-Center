@@ -3,14 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Button } from '@/components/ui/Button';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from './Table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
 import {
   IconAlertTriangle,
   IconCheckCircle2,
@@ -28,6 +21,7 @@ import {
   sortSafetyKeys,
   summarizeSafetyKeys,
 } from './logic';
+import { QuotaPanel } from './QuotaPanel';
 import styles from './SafetyCenterPage.module.scss';
 
 const HISTORY_PAGE_SIZE = 50;
@@ -59,6 +53,7 @@ export function SafetyCenterPage() {
   const [blockedOnly, setBlockedOnly] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [pendingAction, setPendingAction] = useState('');
+  const [quotaRefreshToken, setQuotaRefreshToken] = useState(0);
   const historyRequestRef = useRef(0);
 
   const loadKeys = useCallback(async () => {
@@ -129,6 +124,7 @@ export function SafetyCenterPage() {
   );
 
   const refresh = useCallback(async () => {
+    setQuotaRefreshToken((value) => value + 1);
     await loadKeys();
     if (selectedKey) {
       await loadHistory(selectedKey, blockedOnly);
@@ -278,6 +274,8 @@ export function SafetyCenterPage() {
           <strong>{summary.totalLimits}</strong>
         </article>
       </section>
+
+      <QuotaPanel connected={connected} refreshToken={quotaRefreshToken} />
 
       <section className={styles.panel}>
         <div className={styles.panelHeader}>

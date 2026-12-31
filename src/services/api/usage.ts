@@ -2,6 +2,7 @@
  * 使用统计相关 API
  */
 
+import { guardConfigConnection } from './configValue';
 import { usagePluginClient, USAGE_PLUGIN_API_BASE } from './usagePluginClient';
 import {
   computeKeyStats,
@@ -16,6 +17,8 @@ import {
 import type { TierMultiplierRule } from '@/utils/tierMultiplier';
 import i18n from '@/i18n';
 import type {
+  QuotaConfig,
+  QuotaStatusResponse,
   SafetyDisableResult,
   SafetyEnableResult,
   SafetyHistoryQuery,
@@ -30,6 +33,7 @@ const PRICING_UPDATE_TIMEOUT_MS = 0;
 // Jacko 用量插件端点（官方 CPA 已移除内建 usage API，改由插件提供）。
 const USAGE_ENDPOINT = `${USAGE_PLUGIN_API_BASE}/usage`;
 const PRICING_ENDPOINT = `${USAGE_PLUGIN_API_BASE}/pricing`;
+const QUOTA_ENDPOINT = `${USAGE_ENDPOINT}/quota`;
 const SAFETY_ENDPOINT = `${USAGE_PLUGIN_API_BASE}/safety`;
 
 export interface CredentialWindowQuery {
@@ -168,4 +172,34 @@ export const usageSafetyApi = {
       timeout: USAGE_TIMEOUT_MS,
       data: { api_keys: apiKeys },
     }),
+
+  getQuota: () =>
+    usagePluginClient.get<QuotaStatusResponse>(QUOTA_ENDPOINT, {
+      timeout: USAGE_TIMEOUT_MS,
+    }),
+
+  async updateQuota(
+    edit: (latest: QuotaStatusResponse) => QuotaConfig | null
+  ): Promise<QuotaStatusResponse> {
+    const assertConnection = guardConfigConnection();
+    // A concurrent write invalidates the revision. Reapply once to the latest
+    // configuration only if the edited rule itself has not changed.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const latest = await usageSafetyApi.getQuota();
+      assertConnection();
+      const config = edit(latest);
+      if (!config || !latest.revision) break;
+      try {
+        return await usagePluginClient.put<QuotaStatusResponse>(
+          QUOTA_ENDPOINT,
+          { ...config, revision: latest.revision },
+          { timeout: USAGE_TIMEOUT_MS }
+        );
+      } catch (error) {
+        if ((error as { status?: number })?.status !== 409) throw error;
+        assertConnection();
+      }
+    }
+    throw new Error(i18n.t('safety_center.quota_conflict'));
+  },
 };

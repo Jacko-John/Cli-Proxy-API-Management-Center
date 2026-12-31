@@ -55,3 +55,38 @@ export interface SafetyEnableResult {
   already_enabled: string[];
   missing: string[];
 }
+
+export interface QuotaLimits {
+  cost_24h: number;
+  cost_7d: number;
+  cost_30d: number;
+}
+
+export interface QuotaKeyRule extends QuotaLimits {
+  exempt: boolean;
+}
+
+export interface QuotaConfig {
+  enabled: boolean;
+  default: QuotaLimits;
+  keys: Record<string, QuotaKeyRule>;
+}
+
+export type QuotaWindow = '24h' | '7d' | '30d';
+
+export interface QuotaKeyStatus {
+  api_key: string;
+  cost_24h: number;
+  cost_7d: number;
+  cost_30d: number;
+  exempt: boolean;
+  custom: boolean;
+  effective: QuotaLimits;
+  exceeded: boolean;
+  exceeded_window?: QuotaWindow | '';
+}
+
+export interface QuotaStatusResponse extends QuotaConfig {
+  revision: string;
+  statuses: QuotaKeyStatus[];
+}
