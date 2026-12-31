@@ -81,10 +81,27 @@ describe('fork translation registration', () => {
       forkTranslations['zh-CN'].nav.usage_notifications
     );
     expect(instance.getResourceBundle('vi', 'translation')).toEqual({
-      nav: { dashboard: 'Bảng điều khiển' },
+      nav: { dashboard: 'Bảng điều khiển', safety_center: 'Hạn mức và an toàn' },
       usage_stats: pricingTranslations.vi,
-      safety_center: quotaTranslations.vi,
+      nav_meta: { safety_center: expect.any(String) },
+      safety_center: {
+        ...quotaTranslations.vi,
+        title: 'Hạn mức và an toàn',
+        description: expect.any(String),
+      },
     });
+  });
+
+  test('the sidebar and page share the limits and safety title without language fallback', () => {
+    expect(i18n.t('nav.safety_center', { lng: 'zh-CN' })).toBe('限额与安全');
+    for (const lng of LANGUAGE_ORDER) {
+      const read = (key: string) => i18n.getResource(lng, 'translation', key);
+      const title = read('safety_center.title');
+      expect(title?.trim()).toBeTruthy();
+      expect(read('nav.safety_center')).toBe(title);
+      expect(read('nav_meta.safety_center')?.trim()).toBeTruthy();
+      expect(read('safety_center.description')?.trim()).toBeTruthy();
+    }
   });
 
   test('quota controls have translated labels and window placeholders in every language', () => {

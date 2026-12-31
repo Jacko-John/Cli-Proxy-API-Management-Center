@@ -1,10 +1,55 @@
 /** Add plugin translation keys while preserving upstream text and resource shapes. */
 import type { i18n } from 'i18next';
-import { notificationTranslations } from './notificationTranslations';
 import { quotaTranslations } from '@/features/safety/quotaTranslations';
+import type { Language } from '@/types';
+import { LANGUAGE_ORDER } from '@/utils/constants';
+import { notificationTranslations } from './notificationTranslations';
 import { pricingTranslations } from './pricingTranslations';
 
 type TranslationRecord = Readonly<Record<string, unknown>>;
+
+const safetyPageText = {
+  'zh-CN': {
+    title: '限额与安全',
+    hint: 'API Key 美元限额、限流与禁用',
+    description: '为每个 API Key 设置美元限额，查看安全事件和自动限流记录，或手动禁用密钥。',
+  },
+  'zh-TW': {
+    title: '限額與安全',
+    hint: 'API Key 美元限額、限流與停用',
+    description: '為每個 API Key 設定美元限額，查看安全事件與自動限流記錄，或手動停用金鑰。',
+  },
+  en: {
+    title: 'Limits & Safety',
+    hint: 'API key spending limits, rate limits and access',
+    description:
+      'Set USD spending limits for each API key, review safety events and automatic rate limits, or disable a key.',
+  },
+  ru: {
+    title: 'Лимиты и защита',
+    hint: 'Расходы, ограничения и блокировка API-ключей',
+    description:
+      'Установите лимиты расходов в долларах для каждого API-ключа, просмотрите события безопасности и автоматические ограничения или отключите ключ вручную.',
+  },
+  vi: {
+    title: 'Hạn mức và an toàn',
+    hint: 'Hạn mức chi tiêu, giới hạn tần suất và trạng thái khóa API',
+    description:
+      'Đặt hạn mức chi tiêu bằng USD cho từng khóa API, xem sự kiện an toàn và lịch sử giới hạn tần suất tự động hoặc vô hiệu hóa khóa theo cách thủ công.',
+  },
+  ko: {
+    title: '한도 및 안전',
+    hint: 'API 키별 지출 한도, 요청 제한 및 비활성화',
+    description:
+      'API 키별로 달러 지출 한도를 설정하고, 안전 정책 위반 및 자동 요청 제한 내역을 확인하거나 키를 직접 비활성화할 수 있습니다.',
+  },
+  tr: {
+    title: 'Limitler ve güvenlik',
+    hint: 'API anahtarları için harcama ve hız limitleri, erişim denetimi',
+    description:
+      'Her API anahtarı için USD cinsinden harcama limiti belirleyin, güvenlik olaylarını ve otomatik hız sınırlamalarını inceleyin veya anahtarı devre dışı bırakın.',
+  },
+} as const;
 
 export const forkTranslations = {
   'zh-CN': {
@@ -13,12 +58,10 @@ export const forkTranslations = {
       usage_notifications: '用量通知',
       monitoring_center: '监控中心',
       credential_center: '凭证中心',
-      safety_center: '安全中心',
     },
     nav_meta: {
       monitoring_center: '请求与用量洞察',
       credential_center: '凭证配额与队列',
-      safety_center: 'API Key 安全触发与限流',
     },
     codex_quota: {
       monthly_window: '30天限额',
@@ -228,8 +271,6 @@ export const forkTranslations = {
       auto_refresh_countdown: '{{count}} 秒后自动刷新',
     },
     safety_center: {
-      title: '安全中心',
-      description: '查看每个下游 API Key 的 cyber_policy 触发、自动限流、手动禁用和历史记录。',
       connection_required: '请先连接 CLIProxyAPI。',
       load_failed: '加载安全状态失败',
       history_load_failed: '加载安全历史失败',
@@ -368,12 +409,10 @@ export const forkTranslations = {
       usage_notifications: '用量通知',
       monitoring_center: '監控中心',
       credential_center: '憑證中心',
-      safety_center: '安全中心',
     },
     nav_meta: {
       monitoring_center: '請求與用量洞察',
       credential_center: '憑證配額與佇列',
-      safety_center: 'API Key 安全觸發與限流',
     },
     codex_quota: {
       monthly_window: '30 天限額',
@@ -552,8 +591,6 @@ export const forkTranslations = {
       auto_refresh_countdown: '{{count}} 秒後自動重新整理',
     },
     safety_center: {
-      title: '安全中心',
-      description: '查看每個下游 API Key 的 cyber_policy 觸發、自動限流、手動停用和歷史記錄。',
       connection_required: '請先連線 CLIProxyAPI。',
       load_failed: '載入安全狀態失敗',
       history_load_failed: '載入安全歷史失敗',
@@ -692,12 +729,10 @@ export const forkTranslations = {
       usage_notifications: 'Usage notifications',
       monitoring_center: 'Monitoring Center',
       credential_center: 'Credential Center',
-      safety_center: 'Safety Center',
     },
     nav_meta: {
       monitoring_center: 'Request and usage insights',
       credential_center: 'Credential quotas and queues',
-      safety_center: 'API key safety events and rate limits',
     },
     codex_quota: {
       monthly_window: '30-day limit',
@@ -915,9 +950,6 @@ export const forkTranslations = {
       auto_refresh_countdown: 'Refreshes in {{count}}s',
     },
     safety_center: {
-      title: 'Safety Center',
-      description:
-        'Review cyber_policy events, automatic limits, manual disables, and history for each downstream API key.',
       connection_required: 'Connect to CLIProxyAPI first.',
       load_failed: 'Failed to load safety status',
       history_load_failed: 'Failed to load safety history',
@@ -1060,12 +1092,10 @@ export const forkTranslations = {
       usage_notifications: 'Уведомления об использовании',
       monitoring_center: 'Центр мониторинга',
       credential_center: 'Центр ключей',
-      safety_center: 'Центр безопасности',
     },
     nav_meta: {
       monitoring_center: 'Запросы и использование',
       credential_center: 'Квоты и очереди ключей',
-      safety_center: 'События безопасности и ограничения API-ключей',
     },
     codex_quota: {
       monthly_window: 'Лимит на 30 дней',
@@ -1284,9 +1314,6 @@ export const forkTranslations = {
       auto_refresh_countdown: 'Обновление через {{count}} с',
     },
     safety_center: {
-      title: 'Центр безопасности',
-      description:
-        'Просмотр событий cyber_policy, автоматических ограничений, ручных блокировок и истории для каждого клиентского API-ключа.',
       connection_required: 'Сначала подключитесь к CLIProxyAPI.',
       load_failed: 'Не удалось загрузить состояние безопасности',
       history_load_failed: 'Не удалось загрузить историю безопасности',
@@ -1450,26 +1477,19 @@ function mergeTranslations(
 
 /** Register the plugin's language overlays without changing the upstream language list or fallback. */
 export function registerForkTranslations(instance: i18n): void {
-  const overlays: [string, TranslationRecord][] = [
-    ...Object.entries(forkTranslations),
-    ...Object.entries(quotaTranslations).map(
-      ([language, translations]): [string, TranslationRecord] => [
-        language,
-        { safety_center: translations },
-      ]
-    ),
-    ...Object.entries(pricingTranslations).map(
-      ([language, translations]): [string, TranslationRecord] => [
-        language,
-        { usage_stats: translations },
-      ]
-    ),
-  ];
-  overlays.forEach(([language, translations]) => {
+  const base: Partial<Record<Language, TranslationRecord>> = forkTranslations;
+  for (const language of LANGUAGE_ORDER) {
+    const { title, hint, description } = safetyPageText[language];
+    const translations = mergeTranslations(base[language] ?? {}, {
+      nav: { safety_center: title },
+      nav_meta: { safety_center: hint },
+      safety_center: { title, description, ...quotaTranslations[language] },
+      usage_stats: pricingTranslations[language],
+    });
     instance.addResourceBundle(
       language,
       'translation',
       mergeTranslations(instance.getResourceBundle(language, 'translation') ?? {}, translations)
     );
-  });
+  }
 }
